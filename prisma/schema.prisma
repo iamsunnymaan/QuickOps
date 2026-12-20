@@ -1,0 +1,37 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Agent {
+  id        String    @id
+  name      String
+  // SQLite has no array type: skills are stored as a comma-separated string
+  // (e.g. "api,ui") and parsed in src/lib/utils.ts.
+  skills    String
+  capacity  Int
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  requests  Request[]
+}
+
+model Request {
+  id               String   @id
+  title            String
+  priority         Int
+  skill            String
+  effortPoints     Int
+  createdAt        DateTime
+  assignedAgentId  String?
+  // "no_matching_skill" | "no_capacity" | null (null while assigned or not yet evaluated)
+  unassignedReason String?
+  updatedAt        DateTime @updatedAt
+  assignedAgent    Agent?   @relation(fields: [assignedAgentId], references: [id])
+
+  @@index([assignedAgentId])
+  @@index([priority, createdAt, id])
+}
